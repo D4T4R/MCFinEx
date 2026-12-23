@@ -381,7 +381,13 @@ export function CompanyPage({
 
       {/* Last, deliberately. It answers what the page above does not, so it
           reads as a footnote to the data rather than a replacement for it. */}
-      {head && <Ask name={head.name ?? id ?? 'this company'} signedIn={signedIn} />}
+      {head && (
+        <Ask
+          name={head.name ?? head.ticker}
+          ticker={head.ticker}
+          signedIn={signedIn}
+        />
+      )}
 
       {detail && (
         <p className="max-w-4xl text-xs leading-relaxed text-ink-600">{detail.disclaimer}</p>

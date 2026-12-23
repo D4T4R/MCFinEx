@@ -14,10 +14,13 @@ import { useState } from 'react';
 
 import { AskError, ask, askConfigured, labelFor, type Answer } from '../lib/ask';
 import { authConfigured, signInWithGoogle } from '../lib/supabase';
+import { Answer as Rendered } from './Answer';
 
 interface Props {
   /** Shown in the suggestions so they read as being about this company. */
   name: string;
+  /** NSE symbol, sent alongside the name so the model resolves the right one. */
+  ticker: string;
   signedIn: boolean;
 }
 
@@ -41,7 +44,7 @@ const SUGGESTIONS: { label: string; question: (name: string) => string }[] = [
   { label: 'Unusual volume', question: (n) => `Has ${n} seen unusual volume recently?` },
 ];
 
-export function Ask({ name, signedIn }: Props) {
+export function Ask({ name, ticker, signedIn }: Props) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +59,9 @@ export function Ask({ name, signedIn }: Props) {
     setError(null);
     setAnswer(null);
     try {
-      setAnswer(await ask(trimmed));
+      // Both, because the name is what a reader types and the ticker is what
+      // resolves unambiguously -- "Ambika" matches several, AMBIKCO matches one.
+      setAnswer(await ask(trimmed, `${name} (${ticker})`));
     } catch (caught) {
       setError(caught instanceof AskError ? caught.message : 'Something went wrong.');
     } finally {
@@ -145,9 +150,7 @@ export function Ask({ name, signedIn }: Props) {
 
       {answer && (
         <div className="mt-3 border-t border-ink-800 pt-3">
-          <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink-200">
-            {answer.answer}
-          </div>
+          <Rendered text={answer.answer} />
           {answer.tools.length > 0 && (
             // Which tools ran, so the answer is traceable to a source rather
             // than arriving as an oracle. Also the honest signal when the model

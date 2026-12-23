@@ -30,7 +30,12 @@ export class AskError extends Error {
   }
 }
 
-export async function ask(question: string): Promise<Answer> {
+/**
+ * @param company Which page the question came from, e.g. "BSE Ltd (BSE)".
+ *   Sent so an unqualified question -- "corporate actions in the last 5 years"
+ *   -- has a subject, instead of coming back as "which company?".
+ */
+export async function ask(question: string, company?: string): Promise<Answer> {
   if (!BASE_URL) throw new AskError('The question box is not configured.', 0);
   if (!supabase) throw new AskError('Sign in to ask a question.', 401);
 
@@ -46,7 +51,7 @@ export async function ask(question: string): Promise<Answer> {
     response = await fetch(`${BASE_URL}/ask`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, company }),
     });
   } catch {
     // A network failure and a 502 read the same to someone waiting, but only

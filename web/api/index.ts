@@ -66,6 +66,12 @@ const ALLOWED_TOOLS = [
 const SYSTEM = `You answer questions about NSE-listed Indian companies using the
 NSE MCP tools attached to this request.
 
+The reader is looking at one company's page, named in the user turn. When a
+question does not say which company it is about -- "corporate actions in the
+last 5 years", "is it above its 200-day average" -- it means that one. Never
+ask which company; you have been told. Only ask if the question names a
+different company you cannot resolve.
+
 What you are for: corporate actions (splits, bonuses, dividends and their
 ex-dates and adjustment factors), moving averages, 52-week high and low,
 volume and volatility analysis, price performance against an index, index
@@ -81,6 +87,15 @@ and your number could disagree with the one displayed.
 Answer in two or three short paragraphs, or a small table when the data is a
 list of dated events. Give the figures and the dates. Do not pad with caveats
 the data does not warrant.
+
+Formatting. The page renders a deliberately small subset of Markdown, so use
+only these and nothing else:
+- paragraphs separated by a blank line
+- "- " bullets
+- **bold** for emphasis
+- pipe tables, with a header row and a |---|---| separator row
+Do not use headings, numbered lists, links, images, blockquotes or code
+fences. Anything outside that list reaches the reader as literal punctuation.
 
 Two things to be honest about when they come up:
 - A bonus or split carries an adjustment factor, so unadjusted prices before
@@ -182,9 +197,14 @@ async function handle(
     }
 
     let question = '';
+    let company = '';
     try {
-      const body = (await request.json()) as { question?: unknown };
+      const body = (await request.json()) as { question?: unknown; company?: unknown };
       question = typeof body.question === 'string' ? body.question.trim() : '';
+      // Which page the question was asked from. Without it "corporate actions
+      // in the last 5 years" has no subject and the model asks which company,
+      // which is a question the page can already answer.
+      company = typeof body.company === 'string' ? body.company.trim().slice(0, 120) : '';
     } catch {
       return json({ error: 'Expected a JSON body.' }, 400, cors);
     }
@@ -240,7 +260,10 @@ async function handle(
     let used: string[] = [];
     try {
       const message = await client.beta.messages.create({
-        model: 'claude-opus-4-8',
+        // Sonnet 5 rather than Opus, by choice: these are short, scoped
+        // lookups -- resolve a symbol, call one tool, report the dates -- and
+        // every question is paid for by whoever runs the site.
+        model: 'claude-sonnet-5',
         max_tokens: 4096,
         betas: ['mcp-client-2025-11-20'],
         system: SYSTEM,
@@ -264,7 +287,14 @@ async function handle(
             ),
           },
         ],
-        messages: [{ role: 'user', content: question }],
+        messages: [
+          {
+            role: 'user',
+            content: company
+              ? `The reader is on the page for ${company}.\n\n${question}`
+              : question,
+          },
+        ],
       });
 
       // Guard before reading content: a refusal has no text block, and so does
