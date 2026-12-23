@@ -133,9 +133,27 @@ async function userFor(token: string, env: Env): Promise<string | null> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const origin = request.headers.get('Origin');
-    const cors = corsHeaders(origin, env);
+    const cors = corsHeaders(request.headers.get('Origin'), env);
+    try {
+      return await handle(request, env, cors);
+    } catch (error) {
+      // The reason this exists: an uncaught throw anywhere below becomes a
+      // Cloudflare 500 carrying no CORS headers. The browser cannot read such a
+      // response, so `fetch` rejects and the reader is told the service is
+      // unreachable -- which is both wrong and unactionable, and is exactly
+      // what the first real question produced. Any failure now comes back as
+      // readable JSON on the right origin.
+      const detail = error instanceof Error ? error.message : String(error);
+      return json({ error: `Unexpected failure: ${detail}` }, 500, cors);
+    }
+  },
+};
 
+async function handle(
+  request: Request,
+  env: Env,
+  cors: Record<string, string>,
+): Promise<Response> {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: cors });
     }
@@ -210,7 +228,11 @@ export default {
       }
       return json({ error: 'Could not record the question.' }, 502, cors);
     }
-    const [row] = (await claim.json()) as { id: string }[];
+    // `return=representation` gives the inserted row back, but only because
+    // qa_request_select lets its author read it. If that policy ever changes
+    // this is an empty array, and `row.id` below would throw -- so the id is
+    // optional from here on rather than assumed.
+    const [row] = (await claim.json().catch(() => [])) as { id?: string }[];
 
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 
@@ -262,17 +284,18 @@ export default {
     }
 
     // Record which tools actually ran. Fire and forget: the reader has their
-    // answer and a failed bookkeeping write should not turn into an error page.
-    await fetch(`${env.SUPABASE_URL}/rest/v1/qa_request?id=eq.${row.id}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        apikey: env.SUPABASE_ANON_KEY,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ tools: used }),
-    }).catch(() => undefined);
+    // answer, and a failed bookkeeping write should not cost them it.
+    if (row?.id) {
+      await fetch(`${env.SUPABASE_URL}/rest/v1/qa_request?id=eq.${row.id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          apikey: env.SUPABASE_ANON_KEY,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ tools: used }),
+      }).catch(() => undefined);
+    }
 
-    return json({ answer, tools: used }, 200, cors);
-  },
-};
+  return json({ answer, tools: used }, 200, cors);
+}
