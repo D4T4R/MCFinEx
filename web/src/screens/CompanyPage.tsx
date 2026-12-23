@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import { Ask } from '../components/Ask';
 import { BoardChip, FlagChip, TierChip, VerdictChip } from '../components/Chips';
 import { Chart } from '../components/Chart';
 import { loadCompany } from '../data/remote';
@@ -377,6 +378,10 @@ export function CompanyPage({
           </div>
         </div>
       )}
+
+      {/* Last, deliberately. It answers what the page above does not, so it
+          reads as a footnote to the data rather than a replacement for it. */}
+      {head && <Ask name={head.name ?? id ?? 'this company'} signedIn={signedIn} />}
 
       {detail && (
         <p className="max-w-4xl text-xs leading-relaxed text-ink-600">{detail.disclaimer}</p>

@@ -32,3 +32,6 @@ __pycache__/
 /web/node_modules/
 /web/dist/
 /web/.env.local
+# `wrangler dev` state for the question-box API, and tsc -b's incremental cache.
+/web/.wrangler/
+/web/tsconfig.tsbuildinfo

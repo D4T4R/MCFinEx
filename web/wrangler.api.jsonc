@@ -1,0 +1,39 @@
+{
+  // The question-box API. Deployed separately from the site:
+  //
+  //   npx wrangler deploy -c wrangler.api.jsonc
+  //
+  // wrangler.jsonc next to this one is static assets with no `main`, so no
+  // Worker code runs there. Keeping the two apart means the deployment that
+  // serves the site cannot be broken by a change to this, and -- more to the
+  // point -- that `not_found_handling: "single-page-application"` cannot
+  // swallow an API path by serving index.html with a 200 instead.
+  "name": "mcfinex-api",
+  "main": "api/index.ts",
+  "compatibility_date": "2025-01-01",
+
+  // Three secrets, set once and never committed:
+  //
+  //   npx wrangler secret put ANTHROPIC_API_KEY  -c wrangler.api.jsonc
+  //   npx wrangler secret put SUPABASE_URL       -c wrangler.api.jsonc
+  //   npx wrangler secret put SUPABASE_ANON_KEY  -c wrangler.api.jsonc
+  //
+  // SUPABASE_ANON_KEY is public by design and also ships in the browser bundle;
+  // it is a secret here only because there is no reason to put it in a tracked
+  // file. ANTHROPIC_API_KEY is the one that actually matters -- it is billable
+  // and must never reach the `src/` directory, for the same reason the
+  // service-role key must never reach it.
+  "vars": {
+    // Which origins may call this. Echoing back an arbitrary Origin is how a
+    // credentialed endpoint becomes readable by any site that asks, so the
+    // worker reflects only a value listed here.
+    "ALLOWED_ORIGINS": "http://localhost:5174,http://localhost:8532"
+  },
+
+  "observability": {
+    // On, because this is the only part of the project that can fail in a way
+    // nobody sees: a static page either renders or does not, but a 502 from
+    // here looks to the reader like a question that quietly did not work.
+    "enabled": true
+  }
+}
