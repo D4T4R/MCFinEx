@@ -12,6 +12,13 @@
   "main": "api/index.ts",
   "compatibility_date": "2025-01-01",
 
+  // Stated rather than left to the default. Without it the first deploy went up
+  // with code but no route, and every request to
+  // mcfinex-api.aniketdatar.workers.dev answered 404 with Cloudflare error 1042
+  // -- which reads as "the worker is missing" when in fact it was deployed and
+  // simply unreachable.
+  "workers_dev": true,
+
   // Three secrets, set once and never committed:
   //
   //   npx wrangler secret put ANTHROPIC_API_KEY  -c wrangler.api.jsonc
@@ -27,7 +34,7 @@
     // Which origins may call this. Echoing back an arbitrary Origin is how a
     // credentialed endpoint becomes readable by any site that asks, so the
     // worker reflects only a value listed here.
-    "ALLOWED_ORIGINS": "http://localhost:5174,http://localhost:8532"
+    "ALLOWED_ORIGINS": "https://mcfinex.aniketdatar.workers.dev,http://localhost:5174,http://localhost:8532"
   },
 
   "observability": {
