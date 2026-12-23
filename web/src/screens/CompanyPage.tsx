@@ -389,9 +389,10 @@ export function CompanyPage({
         />
       )}
 
-      {detail && (
-        <p className="max-w-4xl text-xs leading-relaxed text-ink-600">{detail.disclaimer}</p>
-      )}
+      {/* No disclaimer here. `detail.disclaimer` and `payload.disclaimer` are
+          both SHORT_DISCLAIMER from publish.py, and Shell already prints it in
+          the footer of every page -- so this rendered the identical paragraph
+          twice, one under the other. */}
     </div>
   );
 }
