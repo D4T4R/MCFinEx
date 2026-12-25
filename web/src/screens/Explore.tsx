@@ -27,7 +27,6 @@
  */
 
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { Chart } from '../components/Chart';
 import { Distribution } from '../components/Distribution';
@@ -103,7 +102,6 @@ interface Props {
 }
 
 export function Explore({ companies, x, y, onAxes }: Props) {
-  const navigate = useNavigate();
   const ax = axisOf(x);
   const ay = axisOf(y);
 
@@ -276,7 +274,8 @@ export function Explore({ companies, x, y, onAxes }: Props) {
           <p>
             Bubble area is market capitalisation. Dashed lines are the medians:
             the <span className="text-buy">{corner}</span> quadrant is low{' '}
-            {ax.label} with high {ay.label}. Scroll to zoom, click to open.
+            {ax.label} with high {ay.label}. Scroll to zoom, click to open a
+            company in a new tab.
           </p>
           <p>
             {(ax.scale === 'log' || ay.scale === 'log') && (
@@ -310,7 +309,12 @@ export function Explore({ companies, x, y, onAxes }: Props) {
         onEvents={{
           click: (event: { data?: { company?: Company } }) => {
             const id = event.data?.company?.id;
-            if (id) navigate(`/company/${id}`);
+            if (!id) return;
+            // New tab rather than navigate(): the axes, the zoom and the
+            // filter are a view the reader has built, and following a point
+            // in place throws all of it away. A canvas has no anchor to
+            // middle-click, so this is the only way to offer the choice.
+            window.open(`/company/${id}`, '_blank', 'noopener,noreferrer');
           },
         }}
       />

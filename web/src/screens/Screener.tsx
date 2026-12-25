@@ -35,7 +35,15 @@ const COLUMNS: Column[] = [
   {
     key: 'ticker', label: 'Ticker', width: 'w-28', sortable: true,
     render: (c) => (
-      <Link to={`/company/${c.id}`} className="font-medium text-ink-50 hover:text-accent">
+      // New tab: the table is the thing being worked through, and following a
+      // ticker in place loses the scroll position, the sort and the filter.
+      // `noopener` because the opened page gets a handle on this one otherwise.
+      <Link
+        to={`/company/${c.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium text-ink-50 hover:text-accent"
+      >
         {c.ticker}
       </Link>
     ),
